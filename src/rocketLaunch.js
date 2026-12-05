@@ -22,6 +22,7 @@ import {
 import { buildBurstOptions } from './burstConfigBuilder.js';
 import { BURST_SEQUENCE, BURST_WORK, reserveBurstWork } from './burstSequence.js';
 import {
+    BURST_LINE,
     launchBurst,
     resolveBurstBaseColor,
 } from './burstSpawn.js';
@@ -510,7 +511,14 @@ function createRocket(engine, options = {}, explicitTarget = null) {
     };
     const burstOptions = buildBurstOptions(baseBurstBuildInput, burstCurrentConfig);
     if (!rocketEnabled) {
-        launchBurst(engine, targetX, targetY, burstOptions);
+        // burst() on a stopped engine comes here. A line keeps its own unclamped start and
+        // must survive the rebuilt options; point bursts keep the clamped target as before.
+        const line = options?.[BURST_LINE];
+        if (line) {
+            launchBurst(engine, line.x, line.y, { ...burstOptions, [BURST_LINE]: line });
+        } else {
+            launchBurst(engine, targetX, targetY, burstOptions);
+        }
         return null;
     }
 

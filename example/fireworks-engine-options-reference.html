@@ -1933,6 +1933,18 @@
                                     частиц).</span></td>
                         </tr>
                         <tr>
+                            <td><code>options.line: { toX, toY }</code></td>
+                            <td><span lang="en">Launch option of <code>burst</code> and <code>confetti</code> only:
+                                    particles start spread along the segment from <code>(x, y)</code> to
+                                    <code>(toX, toY)</code>. <code>count</code> is the total for the segment; no
+                                    center flash or twinkle cloud; invalid values fall back to a point
+                                    burst.</span><span lang="ru">Опция запуска только для <code>burst</code> и
+                                    <code>confetti</code>: частицы стартуют вдоль отрезка от <code>(x, y)</code> до
+                                    <code>(toX, toY)</code>. <code>count</code> — на весь отрезок; без центральной
+                                    вспышки и облака мерцания; неверное значение даёт обычный взрыв из
+                                    точки.</span></td>
+                        </tr>
+                        <tr>
                             <td><code>launchPresetAt(name, x, y, options?)</code></td>
                             <td><span lang="en">Resolves a named preset first, then launches it at the requested
                                     point; burst-mode presets fire as direct bursts, rocket-mode presets keep their

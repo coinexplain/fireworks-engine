@@ -144,8 +144,8 @@ Instance methods:
 - `start(config?)` starts a scheduled effect.
 - `startPreset(name?)` starts one of the engine presets.
 - `boom(x, y, options?)` launches a rocket toward a target point.
-- `burst(x, y, options?)` creates a direct burst at a target point.
-- `confetti(x, y, options?)` creates a forms-only confetti burst.
+- `burst(x, y, options?)` creates a direct burst at a target point, or along a line (see below).
+- `confetti(x, y, options?)` creates a forms-only confetti burst, or a line of it.
 - `launchRocket(options?)` launches one or more rockets using runtime targeting.
 - `launchRocketAt(x, y, options?)` launches a rocket toward a target point.
 - `launchRocketFromTo(startX, startY, targetX, targetY, options?)` launches a rocket along an authored path.
@@ -155,6 +155,41 @@ Instance methods:
 - `destroy()` stops the loop and releases DOM/runtime resources.
 
 Coordinates are canvas-local pixels. When the engine owns a full-page canvas, those coordinates line up with viewport pixels.
+
+### Line bursts
+
+`burst()` and `confetti()` accept a per-launch `line: { toX, toY }`. The particles then start
+spread along the segment from `(x, y)` to `(toX, toY)` instead of all starting at `(x, y)`.
+Every other burst setting keeps its meaning: each particle still flies within
+`directionDeg` / `coneDeg` with its own speed, life, shape and color.
+
+```js
+// A confetti curtain from both side edges, full height, slightly off-screen.
+const { width, height } = canvas.getBoundingClientRect();
+const curtain = (x, directionDeg) => fireworks.confetti(x, 0, {
+    line: { toX: x, toY: height },
+    burstForms: { count: 50, directionDeg, coneDeg: 40 },
+});
+curtain(-8, 60);
+curtain(width + 8, 120);
+```
+
+- `count` is the total for the whole segment, not per point: a line costs the same as a
+  point burst with the same `count`.
+- Positions follow a golden-ratio sequence, so even the first throttled frame
+  (`maxBurstParticlesPerFrame`) covers the whole segment. Two lines are still queued one after
+  the other; raise `maxBurstParticlesPerFrame` if both sides must appear in the same frame.
+- A line burst spawns no center flash and no twinkle cloud.
+- `onBurst` fires once, when the first particle of the line materializes, with the segment start
+  as `x` / `y`. A line burst with no forms and no sparks is a completely empty burst and does
+  not notify (see Burst notifications). Because a line spawns no flash or twinkle cloud, this
+  holds even when those are enabled: a point burst with the same settings would notify through
+  its flash, a line does not.
+- The start may be off-canvas, also on a stopped engine.
+- Invalid values (non-finite coordinates, not an object) and a zero-length segment fall back
+  to a regular point burst.
+- `line` is a launch option only: it is ignored in engine creation options and
+  `updateOptions()`, and `boom()` / `launchRocket*()` / `launchPresetAt()` do not accept it.
 
 ## Presets
 

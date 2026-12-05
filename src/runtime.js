@@ -14,7 +14,7 @@ import {
 } from './presets.js';
 import { loop as renderLoop } from './renderer.js';
 import * as lifecycle from './runtimeLifecycle.js';
-import { launchBurst } from './burstSpawn.js';
+import { BURST_LINE, launchBurst, resolveBurstLine } from './burstSpawn.js';
 import {
     launchRocket,
     launchRocketAt,
@@ -400,8 +400,9 @@ export class FireworksEngine {
             return false;
         }
 
+        const line = resolveBurstLine(targetX, targetY, options?.line);
         if (this.running) {
-            return launchBurst(this, targetX, targetY, options);
+            return launchBurst(this, targetX, targetY, line ? { ...options, [BURST_LINE]: line } : options);
         }
 
         return launchRocketAt(this, targetX, targetY, {
@@ -410,6 +411,7 @@ export class FireworksEngine {
                 ...options.rocket,
                 enabled: false,
             },
+            ...(line ? { [BURST_LINE]: line } : {}),
         });
     }
 

@@ -220,6 +220,22 @@ export interface FireworksRocketLaunchOptions extends FireworksBurstOverrideOpti
     rocketTailEmbers?: FireworksRocketTailEmbersOptions;
 }
 
+/** End point of a line burst; the start is the `(x, y)` passed to `burst()` / `confetti()`. */
+export interface FireworksBurstLine {
+    toX: number;
+    toY: number;
+}
+
+/** Launch options of `burst()` and `confetti()`. */
+export interface FireworksBurstLaunchOptions extends FireworksRocketLaunchOptions {
+    /**
+     * Spread the burst particles along the segment from `(x, y)` to `(toX, toY)` instead of
+     * starting them all at `(x, y)`. `count` stays the total for the whole segment. A line burst
+     * spawns no center flash and no twinkle cloud. Invalid values fall back to a point burst.
+     */
+    line?: FireworksBurstLine;
+}
+
 export interface FireworksBurstEvent {
     x: number;
     y: number;
@@ -567,6 +583,11 @@ export interface FireworksBurstRequest {
     layer: 'burstForm' | 'burstSpark';
     totalCount: number;
     nextIndex: number;
+    /**
+     * Segment of a line burst: offset from (x, y) and the per-request position offset in [0, 1).
+     * Optional for compatibility with request objects built before 1.4.0; absent means a point burst.
+     */
+    line?: { dx: number; dy: number; offset: number } | null;
     spawnBurstCenterFlash: boolean;
     spawnBurstTwinkleCloud: boolean;
     flashSpawned: boolean;
@@ -660,16 +681,16 @@ export declare class FireworksEngine {
      * Triggers a burst at the given point without showing a rocket trail.
      * @param x Target X coordinate in canvas pixels.
      * @param y Target Y coordinate in canvas pixels.
-     * @param options Optional launch overrides.
+     * @param options Optional launch overrides; `line` turns it into a line burst.
      */
-    burst(x: number, y: number, options?: FireworksRocketLaunchOptions): boolean;
+    burst(x: number, y: number, options?: FireworksBurstLaunchOptions): boolean;
     /**
      * Convenience wrapper around `burst` with confetti defaults.
      * @param x Target X coordinate in canvas pixels.
      * @param y Target Y coordinate in canvas pixels.
-     * @param options Optional confetti overrides.
+     * @param options Optional confetti overrides; `line` turns it into a line burst.
      */
-    confetti(x: number, y: number, options?: FireworksRocketLaunchOptions): boolean;
+    confetti(x: number, y: number, options?: FireworksBurstLaunchOptions): boolean;
     /**
      * Updates the engine configuration in place.
      * @param options Partial engine configuration to merge into the current runtime state.
