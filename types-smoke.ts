@@ -6,6 +6,9 @@ import FireworksEngineDefault, {
     type FireworksEngineCreationOptions,
     type FireworksBurstCallback,
     type FireworksBurstEvent,
+    type FireworksBurstLaunchOptions,
+    type FireworksBurstLine,
+    type FireworksBurstRequest,
     type FireworksEnginePresetName,
     type FireworksLaunchPresetName,
 } from 'fireworks-engine';
@@ -129,6 +132,20 @@ engine.launchRocket({ count: 2 });
 engine.boom(120, 160);
 engine.burst(120, 160, { rocket: { enabled: false } });
 engine.confetti(120, 160);
+const burstLine: FireworksBurstLine = { toX: -8, toY: 600 };
+const lineLaunch: FireworksBurstLaunchOptions = { line: burstLine, burstForms: { count: 50 } };
+engine.burst(-8, 0, lineLaunch);
+engine.confetti(-8, 0, { line: { toX: -8, toY: 600 }, burstForms: { directionDeg: 60, coneDeg: 40 } });
+// @ts-expect-error line is a per-launch option of burst()/confetti() only
+createFireworksEngine({ line: { toX: 0, toY: 0 } });
+// @ts-expect-error line is a per-launch option of burst()/confetti() only
+engine.updateOptions({ line: { toX: 0, toY: 0 } });
+// @ts-expect-error line is a per-launch option of burst()/confetti() only
+engine.boom(10, 20, { line: { toX: 0, toY: 0 } });
+// 1.4.0 compatibility: a request shaped as before (no line) is still a FireworksBurstRequest.
+declare const requestBefore140: Omit<FireworksBurstRequest, 'line'>;
+const requestNow: FireworksBurstRequest = requestBefore140;
+void requestNow;
 engine.launchPresetAt(launchPresetName, 120, 160);
 engine.launchRocketAt(120, 160);
 engine.launchRocketFromTo(20, 400, 120, 160);

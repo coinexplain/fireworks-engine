@@ -267,11 +267,61 @@ function resolveBurstCurrentConfig(engine) {
     };
 }
 
-function createBurstRequests(x, y, options, flashOptions = options) {
+// Internal launch option: the resolved segment of a line burst. Set only by burst()/confetti().
+export const BURST_LINE = Symbol('burstLine');
+
+// Golden-ratio step: every prefix of frac(offset + i * step) is spread over the whole segment,
+// so throttled frames cover the full line and positions do not correlate with i / (N - 1) angles.
+const BURST_LINE_GOLDEN_STEP = 0.6180339887498949;
+
+// Only object literals (or Object.create(null)) count: arrays, class instances, Map and the like do not.
+function isPlainObjectLiteral(value) {
+    if (!value || typeof value !== 'object') return false;
+    const prototype = Object.getPrototypeOf(value);
+    return prototype === Object.prototype || prototype === null;
+}
+
+/**
+ * Segment of a line burst from (x, y) to (line.toX, line.toY), or null for a point burst.
+ * Anything but a plain object with finite end points, and a degenerate segment, fall back
+ * to a point burst.
+ */
+export function resolveBurstLine(x, y, line) {
+    if (!isPlainObjectLiteral(line)) return null;
+    const { toX, toY } = line;
+    if (!Number.isFinite(toX) || !Number.isFinite(toY)) return null;
+    const dx = toX - x;
+    const dy = toY - y;
+    if (dx === 0 && dy === 0) return null;
+    // The start is kept: a stopped engine routes burst() through an explicit rocket target,
+    // which clamps the target to the canvas, while a line usually starts off-screen.
+    return { x, y, dx, dy };
+}
+
+// One random offset per request, drawn only for line bursts: point bursts keep their random stream.
+function createRequestLine(line) {
+    return line ? { dx: line.dx, dy: line.dy, offset: Math.random() } : null;
+}
+
+function placeBurstParticle(particle, request, index) {
+    const line = request.line;
+    if (line) {
+        const t = (line.offset + (index * BURST_LINE_GOLDEN_STEP)) % 1;
+        particle.x = request.x + (line.dx * t);
+        particle.y = request.y + (line.dy * t);
+        return;
+    }
+    particle.x = request.x;
+    particle.y = request.y;
+}
+
+function createBurstRequests(x, y, options, flashOptions = options, line = null) {
     const requests = [];
     const burstForms = options.burstForms ?? options;
     const burstSparks = options.burstSparks ?? options;
     const formCount = burstForms.count ?? 0;
+    // Center flash and twinkle cloud are point effects: a line burst spawns neither.
+    const spawnPointExtras = !line;
 
     if (burstForms.enabled && formCount > 0) {
         requests.push({
@@ -282,8 +332,9 @@ function createBurstRequests(x, y, options, flashOptions = options) {
             layer: 'burstForm',
             totalCount: formCount,
             nextIndex: 0,
-            spawnBurstCenterFlash: true,
-            spawnBurstTwinkleCloud: true,
+            line: createRequestLine(line),
+            spawnBurstCenterFlash: spawnPointExtras,
+            spawnBurstTwinkleCloud: spawnPointExtras,
             flashSpawned: false,
             twinkleCloudSpawned: false,
         });
@@ -299,8 +350,9 @@ function createBurstRequests(x, y, options, flashOptions = options) {
             layer: 'burstSpark',
             totalCount: sparkCount,
             nextIndex: 0,
-            spawnBurstCenterFlash: requests.length === 0,
-            spawnBurstTwinkleCloud: requests.length === 0,
+            line: createRequestLine(line),
+            spawnBurstCenterFlash: spawnPointExtras && requests.length === 0,
+            spawnBurstTwinkleCloud: spawnPointExtras && requests.length === 0,
             flashSpawned: false,
             twinkleCloudSpawned: false,
         });
@@ -320,7 +372,7 @@ function spawnBurstExtras(engine, burst, flashOptions, cloudOptions) {
     return isCurrentRun(engine, burst.generation);
 }
 
-function enqueueBurst(engine, x, y, options = {}, work) {
+function enqueueBurst(engine, x, y, options = {}, work, line = null) {
     if (!engine.running) {
         return false;
     }
@@ -329,12 +381,12 @@ function enqueueBurst(engine, x, y, options = {}, work) {
         options,
         resolveBurstCurrentConfig(engine),
     );
-    const requests = createBurstRequests(x, y, burstOptions, options);
+    const requests = createBurstRequests(x, y, burstOptions, options, line);
     const burst = createBurstEvent(engine, x, y, work);
     requests.forEach((request) => { request.burstEvent = burst; });
 
     if (requests.length === 0) {
-        spawnBurstExtras(engine, burst, options, burstOptions);
+        if (!line) spawnBurstExtras(engine, burst, options, burstOptions);
         return true;
     }
 
@@ -343,7 +395,7 @@ function enqueueBurst(engine, x, y, options = {}, work) {
 }
 
 function spawnFormParticles(engine, request, startIndex, count) {
-    const { x, y, options } = request;
+    const { options } = request;
     const burstForms = options.burstForms ?? options;
     const {
         speedMin,
@@ -473,8 +525,7 @@ function spawnFormParticles(engine, request, startIndex, count) {
             : null;
 
         particle.type = 'form';
-        particle.x = x;
-        particle.y = y;
+        placeBurstParticle(particle, request, index);
         particle.vx = Math.cos(angle) * speed;
         particle.vy = Math.sin(angle) * speed;
         particle.gravity = gravity;
@@ -600,7 +651,7 @@ function spawnFormParticles(engine, request, startIndex, count) {
 }
 
 function spawnBurstSparkParticles(engine, request, startIndex, count) {
-    const { x, y, options } = request;
+    const { options } = request;
     const burstSparks = options.burstSparks ?? options;
     const {
         speedMin,
@@ -650,8 +701,7 @@ function spawnBurstSparkParticles(engine, request, startIndex, count) {
         const particle = engine.sparkPool.length > 0 ? engine.sparkPool.pop() : {};
 
         particle.type = 'burstSpark';
-        particle.x = x;
-        particle.y = y;
+        placeBurstParticle(particle, request, index);
         particle.vx = Math.cos(angle) * speed;
         particle.vy = Math.sin(angle) * speed;
         particle.gravity = gravity * BURST_SPARK_TUNING.gravityFactor;
@@ -723,9 +773,11 @@ export function drainBurstQueue(engine) {
 }
 
 export function launchBurst(engine, x, y, options = {}) {
+    // Internal keys are read before normalization, which keeps only public option groups.
+    const line = options?.[BURST_LINE] ?? null;
     const normalizedOptions = normalizeGroupedPublicOptions(options);
     if (engine.enableBurstQueueThrottling) {
-        return enqueueBurst(engine, x, y, normalizedOptions, options[BURST_WORK]);
+        return enqueueBurst(engine, x, y, normalizedOptions, options[BURST_WORK], line);
     }
 
     if (!engine.running) {
@@ -737,8 +789,8 @@ export function launchBurst(engine, x, y, options = {}) {
         resolveBurstCurrentConfig(engine),
     );
     const burst = createBurstEvent(engine, x, y, options[BURST_WORK]);
-    if (!spawnBurstExtras(engine, burst, normalizedOptions, normalizedOptions)) return true;
-    const requests = createBurstRequests(x, y, burstOptions);
+    if (!line && !spawnBurstExtras(engine, burst, normalizedOptions, normalizedOptions)) return true;
+    const requests = createBurstRequests(x, y, burstOptions, burstOptions, line);
     for (const request of requests) {
         spawnBurstParticles(engine, request, 0, request.totalCount);
         notifyBurst(engine, burst);
