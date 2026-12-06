@@ -66,7 +66,7 @@ let floatingFpsValueNode = null;
 let floatingSourceValueNode = null;
 let floatingMetricsDragState = null;
 let floatingMetricsUpdateIntervalId = null;
-const ISOLATED_CONFETTI_RECIPE_IDS = new Set(['confetti', 'confetti-dual-cannons', 'confetti-tricolor-stream']);
+const ISOLATED_CONFETTI_RECIPE_IDS = new Set(['confetti', 'confetti-dual-cannons', 'confetti-curtain', 'confetti-tricolor-stream']);
 const fpsProbeEngines = new WeakSet();
 const mainFpsState = {
     measuredFps: 0,

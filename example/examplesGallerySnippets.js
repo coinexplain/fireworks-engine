@@ -541,6 +541,37 @@ function buildSingleRocketSnippet(recipeId, colorModeId) {
 }
 
 function buildSequenceSnippet(recipeId) {
+    if (recipeId === 'confetti-curtain') {
+        return formatSnippetBlock([
+            "// line: { toX, toY } spreads the burst along the segment from (x, y).",
+            "// count is the total for the whole line, not per point.",
+            "const sides = [",
+            "    { x: -0.01, directionDeg: 55 },",
+            "    { x: 1.01, directionDeg: 125 },",
+            "];",
+            "",
+            "sides.forEach(({ x, directionDeg }) => {",
+            "    engine.confetti(stageWidth * x, 0, {",
+            "        timeScale: 3,",
+            "        line: { toX: stageWidth * x, toY: stageHeight },",
+            "        burstForms: {",
+            "            count: 80,",
+            "            directionDeg,",
+            "            coneDeg: 40,",
+            "            speedMin: 150,",
+            "            speedMax: 520,",
+            "            gravity: 90,",
+            "            lifeMin: 5,",
+            "            lifeMax: 7.5,",
+            "            highlight: 0.8,",
+            "            highlightAngleDeg: 20,",
+            "            highlightWidth: 0.3,",
+            "        },",
+            "    });",
+            "});",
+        ]);
+    }
+
     if (recipeId === 'confetti-dual-cannons') {
         return formatSnippetBlock([
             "const cannons = [",
@@ -1032,6 +1063,44 @@ function buildPortableConfettiCannonsSnippet(compactedLaunches, commonOptions) {
     });
 }
 
+function buildPortableConfettiCurtainSnippet(compactedLaunches, commonOptions) {
+    const portableLaunches = buildPortableLaunchEntries(compactedLaunches, commonOptions);
+    const sides = compactedLaunches.map((launch, index) => ({
+        x: launch.targetXRatio,
+        y: launch.targetYRatio,
+        toX: launch.lineToXRatio,
+        toY: launch.lineToYRatio,
+        options: portableLaunches[index].options || {},
+    }));
+
+    return buildEngineBootstrapSnippet({
+        effectOptions: commonOptions,
+        bodyLines: [
+        'const stageWidth = window.innerWidth;',
+        'const stageHeight = window.innerHeight;',
+        '',
+        `const sides = ${JSON.stringify(sides, null, 4)};`,
+        '',
+        'sides.forEach(({ x, y, toX, toY, options }) => {',
+        '    fireworks.confetti(stageWidth * x, stageHeight * y, {',
+        '        ...effectOptions,',
+        '        line: { toX: stageWidth * toX, toY: stageHeight * toY },',
+        '        burstForms: {',
+        '            ...effectOptions.burstForms,',
+        '            ...options.burstForms,',
+        '        },',
+        '    });',
+        '});',
+        ],
+        introLines: [
+            '// Each side spreads burstForms.count particles along its edge line.',
+            '// Two lines are queued one after another; raise',
+            '// performance.maxBurstParticlesPerFrame if throttling is on and both',
+            '// sides must appear in the same frame.',
+        ],
+    });
+}
+
 function buildPortableSnowFallSnippet(commonOptions) {
     return buildEngineBootstrapSnippet({
         effectOptions: commonOptions,
@@ -1209,6 +1278,10 @@ function buildPortableSnippet(recipeId, colorModeId = 'palette') {
 
     if (recipeId === 'confetti-dual-cannons') {
         return buildPortableConfettiCannonsSnippet(compactedLaunches, commonOptions);
+    }
+
+    if (recipeId === 'confetti-curtain') {
+        return buildPortableConfettiCurtainSnippet(compactedLaunches, commonOptions);
     }
 
     if (recipeId === 'confetti-tricolor-stream') {

@@ -70,8 +70,8 @@ const PRESET_LAUNCH_SOURCES = Object.freeze([
     { id: 'lab', label: 'Lab' },
 ]);
 
-const TARGET_MODE_HINT = 'Target mode armed. Tap or click outside controls to launch one rocket.';
-const TARGET_MODE_IDLE_HINT = 'Target mode idle. Use Target mode, then tap or click outside controls to launch one rocket.';
+const TARGET_MODE_HINT = 'Target mode armed. Tap or click outside controls to launch one rocket, or drag to burst along a line.';
+const TARGET_MODE_IDLE_HINT = 'Target mode idle. Use Target mode, then tap or click outside controls to launch one rocket, or drag to burst along a line.';
 const LAB_HINT = 'Quick preset launches live at the top. Choose Preset or Lab source. Stop clears the current launch. Use Effect settings for tempo, size, and performance.';
 const EFFECT_SETTINGS_HINT = 'Tempo, size, and additive blend apply live. Burst queue applies on the next launch.';
 const DEFAULT_STATUS_TEXT = 'Lab ready. Start a preset or arm target mode.';
@@ -798,6 +798,17 @@ function launchTargetRocket(targetX, targetY) {
     const runtime = createLabRuntime();
     runtime.launchRocketAt(targetX, targetY, buildTargetLaunchOptions(settings));
     updateStatus(`Launched a target rocket at ${Math.round(targetX)}, ${Math.round(targetY)}.`);
+}
+
+function launchTargetLine(fromX, fromY, toX, toY) {
+    const runtime = createLabRuntime();
+    runtime.burst(fromX, fromY, {
+        ...buildTargetLaunchOptions(settings),
+        line: { toX, toY },
+    });
+    updateStatus(
+        `Burst along a line from ${Math.round(fromX)}, ${Math.round(fromY)} to ${Math.round(toX)}, ${Math.round(toY)}.`,
+    );
 }
 
 function isTargetModeIgnoredElement(target) {
@@ -1730,6 +1741,7 @@ document.addEventListener('pointerup', (event) => {
 
     const movement = Math.hypot(event.clientX - gesture.clientX, event.clientY - gesture.clientY);
     if (movement > TARGET_LAUNCH_GESTURE_MAX_DISTANCE) {
+        launchTargetLine(gesture.clientX, gesture.clientY, event.clientX, event.clientY);
         return;
     }
 
