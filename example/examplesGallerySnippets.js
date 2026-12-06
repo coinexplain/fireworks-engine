@@ -1,4 +1,4 @@
-import { resolveExamplesGalleryLaunchPlan } from './examplesGalleryData.js';
+import { resolveExamplesGalleryLaunchPlan, resolveExamplesGalleryRecipe } from './examplesGalleryData.js';
 import {
     buildCompactOptions,
     buildEngineBootstrapSnippet,
@@ -563,6 +563,9 @@ function buildSequenceSnippet(recipeId) {
             "            gravity: 90,",
             "            lifeMin: 5,",
             "            lifeMax: 7.5,",
+            "            sizeMin: 3.1,",
+            "            sizeMax: 4.2,",
+            "            wobble: 0.42,",
             "            highlight: 0.8,",
             "            highlightAngleDeg: 20,",
             "            highlightWidth: 0.3,",
@@ -1063,18 +1066,21 @@ function buildPortableConfettiCannonsSnippet(compactedLaunches, commonOptions) {
     });
 }
 
-function buildPortableConfettiCurtainSnippet(compactedLaunches, commonOptions) {
-    const portableLaunches = buildPortableLaunchEntries(compactedLaunches, commonOptions);
-    const sides = compactedLaunches.map((launch, index) => ({
+// Built from the recipe data, not from options compacted against the base preset:
+// confetti() starts from its own defaults, so a value equal to the base preset
+// (gravity 90, for example) would otherwise be dropped and replaced by the confetti default.
+function buildPortableConfettiCurtainSnippet(recipeId) {
+    const recipe = resolveExamplesGalleryRecipe(recipeId);
+    const sides = recipe.launches.map((launch) => ({
         x: launch.targetXRatio,
         y: launch.targetYRatio,
         toX: launch.lineToXRatio,
         toY: launch.lineToYRatio,
-        options: portableLaunches[index].options || {},
+        options: launch.options || {},
     }));
 
     return buildEngineBootstrapSnippet({
-        effectOptions: commonOptions,
+        effectOptions: recipe.recipeOptions,
         bodyLines: [
         'const stageWidth = window.innerWidth;',
         'const stageHeight = window.innerHeight;',
@@ -1281,7 +1287,7 @@ function buildPortableSnippet(recipeId, colorModeId = 'palette') {
     }
 
     if (recipeId === 'confetti-curtain') {
-        return buildPortableConfettiCurtainSnippet(compactedLaunches, commonOptions);
+        return buildPortableConfettiCurtainSnippet(recipeId);
     }
 
     if (recipeId === 'confetti-tricolor-stream') {
